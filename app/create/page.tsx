@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { supabase } from '@/lib/supabase';
+import { getSupabase } from '@/lib/supabase';
 import { useRouter } from 'next/navigation';
 
 export default function CreateCard() {
@@ -14,6 +14,7 @@ export default function CreateCard() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
+    const supabase = getSupabase();
     async function fetchUreels() {
       const { data } = await supabase.from('ureel').select('*');
       if (data) setUreels(data);
@@ -24,6 +25,7 @@ export default function CreateCard() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    const supabase = getSupabase();
 
     const { data, error } = await supabase
       .from('cards')

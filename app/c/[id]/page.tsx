@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from 'react';
-import { supabase } from '@/lib/supabase';
+import { getSupabase } from '@/lib/supabase';
 import Link from 'next/link';
 
 export default function CardPage({ params }: { params: { id: string } }) {
@@ -9,6 +9,7 @@ export default function CardPage({ params }: { params: { id: string } }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    const supabase = getSupabase();
     async function fetchCard() {
       const { data } = await supabase
         .from('cards')
