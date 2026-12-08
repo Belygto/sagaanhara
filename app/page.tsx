@@ -9,7 +9,7 @@ export default function Home() {
           Сагаан hараар!
         </h1>
         <p className="text-2xl text-gray-600 mb-2 font-medium">
-          Yөрөөлөө илгээгты
+          Үреэлэ эльгэгты
         </p>
         <p className="text-lg text-gray-500 mb-8">
           Отправьте благопожелание с подарком
