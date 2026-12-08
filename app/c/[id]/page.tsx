@@ -7,18 +7,28 @@ import Link from 'next/link';
 export default function CardPage({ params }: { params: { id: string } }) {
   const [card, setCard] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const supabase = getSupabase();
     async function fetchCard() {
-      const { data } = await supabase
-        .from('cards')
-        .select('*, ureel(*)')
-        .eq('id', params.id)
-        .single();
-      
-      setCard(data);
-      setLoading(false);
+      try {
+        const supabase = getSupabase();
+        const { data, error: dbError } = await supabase
+          .from('cards')
+          .select('*, ureel(*)')
+          .eq('id', params.id)
+          .single();
+        
+        if (dbError) {
+          setError(dbError.message);
+        } else {
+          setCard(data);
+        }
+      } catch (err: any) {
+        setError(err.message);
+      } finally {
+        setLoading(false);
+      }
     }
     fetchCard();
   }, [params.id]);
@@ -27,10 +37,10 @@ export default function CardPage({ params }: { params: { id: string } }) {
     return <div className="text-center p-10 text-xl">Загрузка...</div>;
   }
 
-  if (!card) {
+  if (error || !card) {
     return (
       <div className="text-center p-10">
-        <p className="text-xl mb-4">Конверт не найден</p>
+        <p className="text-xl mb-4 text-red-500">Ошибка: {error || 'Конверт не найден'}</p>
         <Link href="/" className="text-blue-600 underline">На главную</Link>
       </div>
     );
