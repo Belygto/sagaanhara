@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { getSupabase } from '@/lib/supabase';
 import { useRouter } from 'next/navigation';
 
 export default function CreateCard() {
@@ -14,10 +13,15 @@ export default function CreateCard() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    const supabase = getSupabase();
     async function fetchUreels() {
-      const { data } = await supabase.from('ureel').select('*');
-      if (data) setUreels(data);
+      try {
+        const { getSupabase } = await import('@/lib/supabase');
+        const supabase = getSupabase();
+        const { data } = await supabase.from('ureel').select('*');
+        if (data) setUreels(data);
+      } catch (err) {
+        console.error('Ошибка загрузки үреэл:', err);
+      }
     }
     fetchUreels();
   }, []);
@@ -25,27 +29,33 @@ export default function CreateCard() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    const supabase = getSupabase();
 
-    const { data, error } = await supabase
-      .from('cards')
-      .insert([
-        {
-          sender_name: senderName,
-          recipient_name: recipientName,
-          amount: amount,
-          ureel_id: selectedUreel || null,
-          status: 'created',
-        },
-      ])
-      .select();
+    try {
+      const { getSupabase } = await import('@/lib/supabase');
+      const supabase = getSupabase();
 
-    setLoading(false);
+      const { data, error } = await supabase
+        .from('cards')
+        .insert([
+          {
+            sender_name: senderName,
+            recipient_name: recipientName,
+            amount: amount,
+            ureel_id: selectedUreel || null,
+            status: 'created',
+          },
+        ])
+        .select();
 
-    if (error) {
-      alert('Ошибка при создании: ' + error.message);
-    } else if (data && data[0]) {
-      router.push(`/c/${data[0].id}`);
+      if (error) {
+        alert('Ошибка при создании: ' + error.message);
+      } else if (data && data[0]) {
+        router.push(`/c/${data[0].id}`);
+      }
+    } catch (err: any) {
+      alert('Ошибка: ' + err.message);
+    } finally {
+      setLoading(false);
     }
   };
 

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from 'react';
-import { getSupabase } from '@/lib/supabase';
 import Link from 'next/link';
 
 export default function CardPage({ params }: { params: { id: string } }) {
@@ -12,7 +11,10 @@ export default function CardPage({ params }: { params: { id: string } }) {
   useEffect(() => {
     async function fetchCard() {
       try {
+        // Динамический импорт — выполняется только в браузере, сборщик его не трогает
+        const { getSupabase } = await import('@/lib/supabase');
         const supabase = getSupabase();
+        
         const { data, error: dbError } = await supabase
           .from('cards')
           .select('*, ureel(*)')
