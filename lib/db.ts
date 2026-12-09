@@ -1,13 +1,14 @@
 import Database from 'better-sqlite3';
-import path from 'path';
 
-const dbPath = path.join(process.cwd(), 'database.sqlite');
+// Используем /tmp — там всегда есть права на запись в контейнерах Layero
+const dbPath = process.env.DATABASE_PATH || '/tmp/database.sqlite';
 
 let db: any = null;
 
 export function getDb() {
   if (!db) {
     db = new Database(dbPath);
+    
     // Создаём таблицы, если их нет
     db.exec(`
       CREATE TABLE IF NOT EXISTS cards (
