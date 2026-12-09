@@ -42,3 +42,6 @@ next-env.d.ts
 
 .vercel
 .env*
+
+# Layero local state
+.layero/cache/

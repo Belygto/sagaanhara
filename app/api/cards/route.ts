@@ -1,5 +1,4 @@
-﻿$content = @'
-import { NextResponse } from 'next/server';
+﻿import { NextResponse } from 'next/server';
 import Database from 'better-sqlite3';
 import crypto from 'crypto';
 
@@ -15,5 +14,3 @@ export async function POST(request: Request) {
 
   return NextResponse.json({ id });
 }
-'@
-$content | Set-Content -Path "app/api/cards/route.ts"
