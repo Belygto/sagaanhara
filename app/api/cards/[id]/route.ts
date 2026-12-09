@@ -1,9 +1,13 @@
 import { NextResponse } from 'next/server';
 import Database from 'better-sqlite3';
 
-export async function GET(request: Request, { params }: { params: { id: string } }) {
+export async function GET(
+  request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  const { id } = await context.params;
   const db = new Database('database.sqlite');
-  const card = db.prepare('SELECT * FROM cards WHERE id = ?').get(params.id);
+  const card = db.prepare('SELECT * FROM cards WHERE id = ?').get(id);
   
   if (!card) {
     return NextResponse.json({ error: 'Not found' }, { status: 404 });
