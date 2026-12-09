@@ -3,7 +3,7 @@ import path from 'path';
 
 const dbPath = path.join(process.cwd(), 'database.sqlite');
 
-let db: Database.Database | null = null;
+let db: any = null;
 
 export function getDb() {
   if (!db) {
