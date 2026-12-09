@@ -1,15 +1,10 @@
-import { Suspense } from 'react';
-import CardContent from './CardContent';
+"use client";
 
-export default function CardPage({ params }: { params: Promise<{ id: string }> }) {
-  return (
-    <Suspense fallback={<div className="text-center p-10 text-xl">Загрузка конверта...</div>}>
-      <CardWrapper params={params} />
-    </Suspense>
-  );
-}
+import dynamic from 'next/dynamic';
 
-async function CardWrapper({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  return <CardContent id={id} />;
+// Отключаем серверный рендеринг для этого компонента
+const CardContent = dynamic(() => import('./CardContent'), { ssr: false });
+
+export default function CardPage() {
+  return <CardContent />;
 }
