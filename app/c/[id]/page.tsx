@@ -9,36 +9,17 @@ export default function CardPage({ params }: { params: { id: string } }) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    async function fetchCard() {
-      try {
-        // Динамический импорт — выполняется только в браузере, сборщик его не трогает
-        const { getSupabase } = await import('@/lib/supabase');
-        const supabase = getSupabase();
-        
-        const { data, error: dbError } = await supabase
-          .from('cards')
-          .select('*, ureel(*)')
-          .eq('id', params.id)
-          .single();
-        
-        if (dbError) {
-          setError(dbError.message);
-        } else {
-          setCard(data);
-        }
-      } catch (err: any) {
-        setError(err.message);
-      } finally {
-        setLoading(false);
-      }
-    }
-    fetchCard();
+    fetch(`/api/cards/${params.id}`)
+      .then(res => {
+        if (!res.ok) throw new Error('Конверт не найден');
+        return res.json();
+      })
+      .then(data => setCard(data))
+      .catch(err => setError(err.message))
+      .finally(() => setLoading(false));
   }, [params.id]);
 
-  if (loading) {
-    return <div className="text-center p-10 text-xl">Загрузка...</div>;
-  }
-
+  if (loading) return <div className="text-center p-10 text-xl">Загрузка...</div>;
   if (error || !card) {
     return (
       <div className="text-center p-10">

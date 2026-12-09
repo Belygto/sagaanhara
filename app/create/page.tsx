@@ -13,17 +13,10 @@ export default function CreateCard() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    async function fetchUreels() {
-      try {
-        const { getSupabase } = await import('@/lib/supabase');
-        const supabase = getSupabase();
-        const { data } = await supabase.from('ureel').select('*');
-        if (data) setUreels(data);
-      } catch (err) {
-        console.error('Ошибка загрузки үреэл:', err);
-      }
-    }
-    fetchUreels();
+    fetch('/api/ureel')
+      .then(res => res.json())
+      .then(data => setUreels(data))
+      .catch(err => console.error('Ошибка загрузки үреэл:', err));
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -31,26 +24,22 @@ export default function CreateCard() {
     setLoading(true);
 
     try {
-      const { getSupabase } = await import('@/lib/supabase');
-      const supabase = getSupabase();
+      const res = await fetch('/api/cards', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          sender_name: senderName,
+          recipient_name: recipientName,
+          amount: amount,
+          ureel_id: selectedUreel,
+        }),
+      });
 
-      const { data, error } = await supabase
-        .from('cards')
-        .insert([
-          {
-            sender_name: senderName,
-            recipient_name: recipientName,
-            amount: amount,
-            ureel_id: selectedUreel || null,
-            status: 'created',
-          },
-        ])
-        .select();
-
-      if (error) {
-        alert('Ошибка при создании: ' + error.message);
-      } else if (data && data[0]) {
-        router.push(`/c/${data[0].id}`);
+      if (res.ok) {
+        const data = await res.json();
+        router.push(`/c/${data.id}`);
+      } else {
+        alert('Ошибка при создании');
       }
     } catch (err: any) {
       alert('Ошибка: ' + err.message);
