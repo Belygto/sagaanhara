@@ -1,12 +1,15 @@
 import { Suspense } from 'react';
 import CardContent from './CardContent';
 
-export default async function CardPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  
+export default function CardPage({ params }: { params: Promise<{ id: string }> }) {
   return (
     <Suspense fallback={<div className="text-center p-10 text-xl">Загрузка конверта...</div>}>
-      <CardContent id={id} />
+      <CardWrapper params={params} />
     </Suspense>
   );
+}
+
+async function CardWrapper({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  return <CardContent id={id} />;
 }
