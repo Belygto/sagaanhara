@@ -1,10 +1,10 @@
 ﻿import { NextResponse } from 'next/server';
-import Database from 'better-sqlite3';
+import { getDb } from '@/lib/db';
 import crypto from 'crypto';
 
 export async function POST(request: Request) {
   const body = await request.json();
-  const db = new Database('database.sqlite');
+  const db = getDb();
   const id = crypto.randomUUID();
 
   db.prepare(`

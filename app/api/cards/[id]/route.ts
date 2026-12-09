@@ -1,12 +1,12 @@
 import { NextResponse } from 'next/server';
-import Database from 'better-sqlite3';
+import { getDb } from '@/lib/db';
 
 export async function GET(
   request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
   const { id } = await context.params;
-  const db = new Database('database.sqlite');
+  const db = getDb();
   const card = db.prepare('SELECT * FROM cards WHERE id = ?').get(id);
   
   if (!card) {

@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
-import Database from 'better-sqlite3';
+import { getDb } from '@/lib/db';
 
 export async function GET() {
-  const db = new Database('database.sqlite');
+  const db = getDb();
   const ureels = db.prepare('SELECT * FROM ureel').all();
   return NextResponse.json(ureels);
 }
