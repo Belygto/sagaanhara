@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useState } from 'react';
-import { useParams } from 'next/navigation'; // Берем ID из URL
+import { useParams } from 'next/navigation';
 import Link from 'next/link';
 
 export default function CardContent() {
-  const params = useParams(); // Получаем ID из адреса
-  const id = params.id as string; // Приводим к строке
+  const params = useParams();
+  const id = params.id as string;
 
   const [card, setCard] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -14,5 +14,51 @@ export default function CardContent() {
 
   useEffect(() => {
     if (!id) return;
+
     fetch(`/api/cards/${id}`)
-// ... дальше весь остальной код без изменений
+      .then(res => {
+        if (!res.ok) throw new Error('Конверт не найден');
+        return res.json();
+      })
+      .then(data => setCard(data))
+      .catch(err => setError(err.message))
+      .finally(() => setLoading(false));
+  }, [id]);
+
+  if (loading) return <div className="text-center p-10 text-xl">Загрузка...</div>;
+  
+  if (error || !card) {
+    return (
+      <div className="text-center p-10">
+        <p className="text-xl mb-4 text-red-500">Ошибка: {error || 'Конверт не найден'}</p>
+        <Link href="/" className="text-blue-600 underline">На главную</Link>
+      </div>
+    );
+  }
+
+  return (
+    <main className="min-h-screen bg-[#F8F9FA] p-6 flex flex-col items-center justify-center">
+      <div className="max-w-md w-full bg-white p-8 rounded-2xl shadow-xl text-center border-t-8 border-[#1E3A8A]">
+        <h1 className="text-2xl font-bold text-gray-800 mb-2">Вам конверт!</h1>
+        <p className="text-gray-500 mb-6">От: {card.sender_name}</p>
+        
+        {card.ureel && (
+          <div className="bg-blue-50 p-4 rounded-lg mb-6">
+            <p className="font-semibold text-[#1E3A8A] mb-2">{card.ureel.title_ru}</p>
+            <p className="text-gray-700 italic">"{card.ureel.text_ru}"</p>
+          </div>
+        )}
+
+        <div className="text-4xl font-bold text-[#1E3A8A] mb-6">
+          {card.amount} ₽
+        </div>
+
+        <button className="w-full bg-green-600 text-white text-lg font-semibold py-3 rounded-lg hover:bg-green-700 transition-colors">
+          Забрать подарок
+        </button>
+        
+        <p className="text-xs text-gray-400 mt-4">Скоро здесь будет перевод через СБП</p>
+      </div>
+    </main>
+  );
+}
