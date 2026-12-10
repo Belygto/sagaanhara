@@ -8,9 +8,17 @@ export async function POST(request: Request) {
   const id = crypto.randomUUID();
 
   db.prepare(`
-    INSERT INTO cards (id, sender_name, recipient_name, amount, ureel_id, status)
-    VALUES (?, ?, ?, ?, ?, 'created')
-  `).run(id, body.sender_name, body.recipient_name, body.amount, body.ureel_id || null);
+    INSERT INTO cards (id, sender_name, recipient_name, amount, ureel_id, template, custom_text, status)
+    VALUES (?, ?, ?, ?, ?, ?, ?, 'created')
+  `).run(
+    id, 
+    body.sender_name, 
+    body.recipient_name, 
+    body.amount, 
+    body.ureel_id || null, 
+    body.template || 'white', 
+    body.custom_text || null
+  );
 
   return NextResponse.json({ id });
 }
