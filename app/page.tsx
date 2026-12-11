@@ -4,8 +4,8 @@ export default function Home() {
   return (
     <main className="main-page">
       <h1 className="main-title">Сагаан hараар!</h1>
-      <p className="main-subtitle">Yөрөөлөө эльгээгты</p>
-      <p style={{ color: '#6b7280', marginBottom: '30px' }}>Отправьте благопожелание с подарком</p>
+      <p className="main-subtitle">Үреэлнүүдээ эльгээгты</p>
+      <p className="main-desc">Отправьте благопожелание с подарком</p>
       
       <Link href="/create" className="main-button">
         Создать конверт
