@@ -27,7 +27,7 @@ export default function CreateCard() {
   const [customText, setCustomText] = useState('');
   const [loading, setLoading] = useState(false);
 
-  // Загружаем үреэл только если выбран платный шаблон (синий или золотой)
+  // Загружаем үреэл только если выбран платный шаблон
   useEffect(() => {
     const templateData = templates.find(t => t.id === selectedTemplate);
     if (templateData?.hasUreel) {
@@ -52,6 +52,7 @@ export default function CreateCard() {
     const templatePrice = selectedTemplateData ? selectedTemplateData.price : 0;
 
     try {
+      // 1. Создаём конверт в базе
       const res = await fetch('/api/cards', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -70,6 +71,7 @@ export default function CreateCard() {
       const cardData = await res.json();
       const cardId = cardData.id;
 
+      // 2. Создаём платёж в ЮKassa
       const payRes = await fetch('/api/pay', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -214,20 +216,41 @@ export default function CreateCard() {
           <input type="number" required min="108" value={amount} onChange={(e) => setAmount(Number(e.target.value))} className="form-input" />
         </div>
 
-        <div style={{ padding: '15px', background: '#eff6ff', borderRadius: '10px', marginBottom: '15px', fontSize: '14px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '5px' }}>
-            <span>Подарок:</span>
+        {/* Блок с итоговой суммой */}
+        <div style={{ padding: '20px', background: '#f8fafc', borderRadius: '15px', marginBottom: '20px', border: '1px solid #e2e8f0' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', color: '#4b5563' }}>
+            <span>Сумма подарка:</span>
             <span>{amount} ₽</span>
           </div>
           {templatePrice > 0 && (
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '5px' }}>
-              <span>Дизайн конверта:</span>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', color: '#4b5563' }}>
+              <span>Красивый дизайн:</span>
               <span>{templatePrice} ₽</span>
             </div>
           )}
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 'bold', borderTop: '1px solid #bfdbfe', paddingTop: '5px', marginTop: '5px' }}>
-            <span>Итого к оплате:</span>
+          
+          <div style={{ borderTop: '1px dashed #cbd5e1', margin: '12px 0' }}></div>
+          
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 'bold', fontSize: '18px', color: '#1e3a8a' }}>
+            <span>К оплате:</span>
             <span>{totalAmount} ₽</span>
+          </div>
+          
+          <div style={{ 
+            marginTop: '15px', 
+            padding: '10px', 
+            background: '#dcfce7', 
+            borderRadius: '8px', 
+            textAlign: 'center',
+            color: '#166534',
+            fontWeight: 'bold',
+            fontSize: '16px'
+          }}>
+            🎁 Получатель получит: {amount} ₽
+          </div>
+
+          <div style={{ fontSize: '11px', color: '#9ca3af', marginTop: '10px', textAlign: 'center' }}>
+            Безопасная оплата через ЮKassa. Комиссия платёжной системы включена.
           </div>
         </div>
 
