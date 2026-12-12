@@ -11,6 +11,7 @@ export default function CardContent() {
   const [card, setCard] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [isPaying, setIsPaying] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -23,6 +24,29 @@ export default function CardContent() {
       .catch(err => setError(err.message))
       .finally(() => setLoading(false));
   }, [id]);
+
+  const handlePay = async () => {
+    setIsPaying(true);
+    try {
+      const res = await fetch('/api/pay', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amount: card.amount, cardId: card.id }),
+      });
+      const data = await res.json();
+      
+      if (data.confirmation_url) {
+        // Перенаправляем на страницу оплаты ЮKassa
+        window.location.href = data.confirmation_url;
+      } else {
+        alert(data.error || 'Ошибка при создании платежа');
+        setIsPaying(false);
+      }
+    } catch (err: any) {
+      alert('Ошибка: ' + err.message);
+      setIsPaying(false);
+    }
+  };
 
   if (loading) return <div style={{ textAlign: 'center', padding: '50px', fontSize: '20px' }}>Загрузка...</div>;
   
@@ -78,12 +102,11 @@ export default function CardContent() {
     textShadow: '0 0 10px rgba(251, 191, 36, 0.8), 0 0 20px rgba(251, 191, 36, 0.4)'
   };
 
-  // Если выбран "Свой текст", отображаем его
+  // Если выбран "Свой текст"
   let ureelTitle = card.ureel?.title_ru;
   let ureelText = card.ureel?.text_ru;
 
   if (card.template === 'custom' || !card.ureel) {
-     // Если үреэл не выбран или выбран свой текст, берём из card.custom_text
      ureelTitle = '';
      ureelText = card.custom_text || ''; 
   }
@@ -153,24 +176,28 @@ export default function CardContent() {
               {card.amount} ₽
             </div>
 
-            <button style={{
-              background: buttonBg,
-              color: buttonColor,
-              border: 'none',
-              padding: '18px 24px',
-              borderRadius: '15px',
-              fontSize: '20px',
-              fontWeight: 'bold',
-              cursor: 'pointer',
-              width: '100%',
-              boxShadow: '0 6px 20px rgba(0,0,0,0.2)',
-              transition: 'transform 0.2s'
-            }}>
-              Забрать подарок
+            <button 
+              onClick={handlePay}
+              disabled={isPaying}
+              style={{
+                background: isPaying ? '#9ca3af' : buttonBg,
+                color: buttonColor,
+                border: 'none',
+                padding: '18px 24px',
+                borderRadius: '15px',
+                fontSize: '20px',
+                fontWeight: 'bold',
+                cursor: isPaying ? 'not-allowed' : 'pointer',
+                width: '100%',
+                boxShadow: '0 6px 20px rgba(0,0,0,0.2)',
+                transition: 'transform 0.2s, background-color 0.2s'
+              }}
+            >
+              {isPaying ? 'Переход к оплате...' : `Оплатить ${card.amount} ₽`}
             </button>
             
             <p style={{ fontSize: '13px', color: senderColor, marginTop: '20px', textShadow: textShadow }}>
-              Скоро здесь будет перевод через СБП
+              Безопасная оплата через ЮKassa
             </p>
           </div>
 

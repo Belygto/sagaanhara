@@ -305,3 +305,39 @@ body {
     font-size: 42px;
   }
 }
+
+/* Фоновый орнамент (едва заметный) */
+.bg-pattern {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M30 5 L35 15 L45 20 L35 25 L30 35 L25 25 L15 20 L25 15 Z' fill='%231e3a8a' fill-opacity='0.03'/%3E%3C/svg%3E");
+  background-size: 60px 60px;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* Иконки SVG */
+.step-icon-svg {
+  margin-bottom: 16px;
+  display: flex;
+  justify-content: center;
+  animation: floatIcon 3s ease-in-out infinite;
+}
+
+@keyframes floatIcon {
+  0% { transform: translateY(0px); }
+  50% { transform: translateY(-5px); }
+  100% { transform: translateY(0px); }
+}
+
+/* Анимация появления для блоков */
+.step-card {
+  animation: slideUpFade 0.6s ease-out forwards;
+  opacity: 0;
+}
+.step-card:nth-child(1) { animation-delay: 0.1s; }
+.step-card:nth-child(2) { animation-delay: 0.3s; }
+.step-card:nth-child(3) { animation-delay: 0.5s; }
