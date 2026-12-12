@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 
 export async function POST(request: Request) {
   const body = await request.json();
-  const { amount, cardId } = body;
+  const { amount, cardId, templatePrice } = body;
 
   const shopId = process.env.YOOKASSA_SHOP_ID;
   const secretKey = process.env.YOOKASSA_SECRET_KEY;
@@ -11,7 +11,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Платёжные ключи не настроены' }, { status: 500 });
   }
 
-  // Генерируем уникальный ключ идемпотентности
+  const totalAmount = amount + (templatePrice || 0);
   const idempotenceKey = crypto.randomUUID();
 
   try {
@@ -24,7 +24,7 @@ export async function POST(request: Request) {
       },
       body: JSON.stringify({
         amount: {
-          value: amount.toString(),
+          value: totalAmount.toString(),
           currency: 'RUB',
         },
         capture: true,
@@ -45,7 +45,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: data.description || 'Ошибка ЮKassa' }, { status: response.status });
     }
 
-    // Возвращаем ссылку на оплату
     return NextResponse.json({ confirmation_url: data.confirmation.confirmation_url });
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });

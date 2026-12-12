@@ -4,9 +4,15 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 
 const templates = [
-  { id: 'white', name: 'Белый хадак', image: '/images/white.png' },
-  { id: 'blue', name: 'Синий хадак', image: '/images/blue.png' },
-  { id: 'gold', name: 'Золотой орнамент', image: '/images/gold.png' },
+  { id: 'white', name: 'Белый хадак', image: '/images/white.png', price: 0, hasUreel: false },
+  { id: 'blue', name: 'Синий хадак', image: '/images/blue.png', price: 39, hasUreel: true },
+  { id: 'gold', name: 'Золотой орнамент', image: '/images/gold.png', price: 39, hasUreel: true },
+];
+
+const occasions = [
+  { id: 'sagaalgan', name: 'Сагаалган' },
+  { id: 'birthday', name: 'День рождения' },
+  { id: 'anniversary', name: 'Юбилей' },
 ];
 
 export default function CreateCard() {
@@ -15,21 +21,35 @@ export default function CreateCard() {
   const [senderName, setSenderName] = useState('');
   const [recipientName, setRecipientName] = useState('');
   const [amount, setAmount] = useState(500);
+  const [occasion, setOccasion] = useState('sagaalgan');
   const [selectedUreel, setSelectedUreel] = useState('');
   const [selectedTemplate, setSelectedTemplate] = useState('white');
-  const [customText, setCustomText] = useState(''); // Свой текст
+  const [customText, setCustomText] = useState('');
   const [loading, setLoading] = useState(false);
 
+  // Загружаем үреэл только если выбран платный шаблон (синий или золотой)
   useEffect(() => {
-    fetch('/api/ureel')
-      .then(res => res.json())
-      .then(data => setUreels(data))
-      .catch(err => console.error(err));
-  }, []);
+    const templateData = templates.find(t => t.id === selectedTemplate);
+    if (templateData?.hasUreel) {
+      fetch(`/api/ureel?occasion=${occasion}`)
+        .then(res => res.json())
+        .then(data => {
+          setUreels(data);
+          setSelectedUreel('');
+        })
+        .catch(err => console.error(err));
+    } else {
+      setUreels([]);
+      setSelectedUreel('');
+    }
+  }, [occasion, selectedTemplate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+
+    const selectedTemplateData = templates.find(t => t.id === selectedTemplate);
+    const templatePrice = selectedTemplateData ? selectedTemplateData.price : 0;
 
     try {
       const res = await fetch('/api/cards', {
@@ -41,22 +61,42 @@ export default function CreateCard() {
           amount: amount,
           ureel_id: selectedUreel || null,
           template: selectedTemplate,
-          custom_text: customText, // Передаём свой текст
+          custom_text: customText,
+          template_price: templatePrice,
         }),
       });
 
-      if (res.ok) {
-        const data = await res.json();
-        router.push(`/c/${data.id}`);
+      if (!res.ok) throw new Error('Ошибка при создании конверта');
+      const cardData = await res.json();
+      const cardId = cardData.id;
+
+      const payRes = await fetch('/api/pay', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          amount: amount, 
+          templatePrice: templatePrice,
+          cardId: cardId 
+        }),
+      });
+
+      const payData = await payRes.json();
+
+      if (payData.confirmation_url) {
+        window.location.href = payData.confirmation_url;
       } else {
-        alert('Ошибка при создании');
+        alert(payData.error || 'Ошибка при создании платежа');
+        setLoading(false);
       }
     } catch (err: any) {
       alert('Ошибка: ' + err.message);
-    } finally {
       setLoading(false);
     }
   };
+
+  const selectedTemplateData = templates.find(t => t.id === selectedTemplate);
+  const templatePrice = selectedTemplateData ? selectedTemplateData.price : 0;
+  const totalAmount = amount + templatePrice;
 
   return (
     <div className="form-container">
@@ -73,39 +113,6 @@ export default function CreateCard() {
           <input type="text" required value={recipientName} onChange={(e) => setRecipientName(e.target.value)} className="form-input" placeholder="Имя получателя" />
         </div>
 
-        <div className="form-group">
-          <label className="form-label">Выберите үреэл</label>
-          <select 
-            className="form-select" 
-            value={selectedUreel} 
-            onChange={(e) => {
-                setSelectedUreel(e.target.value);
-                // Если выбрали свой текст, очищаем customText
-                if (e.target.value) setCustomText('');
-            }}
-          >
-            <option value="">-- Свой текст --</option>
-            {ureels.map((u) => (
-              <option key={u.id} value={u.id}>{u.title_ru}</option>
-            ))}
-          </select>
-        </div>
-
-        {/* Поле для своего текста, если выбран "-- Свой текст --" */}
-        {!selectedUreel && (
-          <div className="form-group">
-            <label className="form-label">Ваше пожелание</label>
-            <textarea 
-              value={customText} 
-              onChange={(e) => setCustomText(e.target.value)} 
-              className="form-input" 
-              rows={3}
-              placeholder="Напишите своё благопожелание..."
-            />
-          </div>
-        )}
-
-        {/* ВЫБОР ДИЗАЙНА С КАРТИНКАМИ */}
         <div className="form-group">
           <label className="form-label">Выберите дизайн конверта</label>
           <div style={{ display: 'flex', gap: '15px', marginTop: '10px' }}>
@@ -139,20 +146,93 @@ export default function CreateCard() {
                   fontWeight: 'bold',
                   padding: '2px 0'
                 }}>
-                  {t.name}
+                  {t.name} {t.price > 0 ? `(${t.price} ₽)` : ''}
                 </div>
               </div>
             ))}
           </div>
         </div>
 
+        {/* Выбор үреэл только для платных шаблонов */}
+        {selectedTemplateData?.hasUreel ? (
+          <>
+            <div className="form-group" style={{ marginTop: '20px' }}>
+              <label className="form-label">Выберите повод</label>
+              <select className="form-select" value={occasion} onChange={(e) => setOccasion(e.target.value)}>
+                {occasions.map((o) => (
+                  <option key={o.id} value={o.id}>{o.name}</option>
+                ))}
+              </select>
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">Выберите үреэл</label>
+              <select 
+                className="form-select" 
+                value={selectedUreel} 
+                onChange={(e) => {
+                    setSelectedUreel(e.target.value);
+                    if (e.target.value) setCustomText('');
+                }}
+              >
+                <option value="">-- Свой текст --</option>
+                {ureels.map((u) => (
+                  <option key={u.id} value={u.id}>{u.title_ru}</option>
+                ))}
+              </select>
+            </div>
+
+            {!selectedUreel && (
+              <div className="form-group">
+                <label className="form-label">Ваше пожелание</label>
+                <textarea 
+                  value={customText} 
+                  onChange={(e) => setCustomText(e.target.value)} 
+                  className="form-input" 
+                  rows={3}
+                  placeholder="Напишите своё благопожелание..."
+                />
+              </div>
+            )}
+          </>
+        ) : (
+          // Для белого шаблона — только свой текст
+          <div className="form-group" style={{ marginTop: '20px' }}>
+            <label className="form-label">Ваше пожелание (свой текст)</label>
+            <textarea 
+              value={customText} 
+              onChange={(e) => setCustomText(e.target.value)} 
+              className="form-input" 
+              rows={4}
+              placeholder="Напишите своё благопожелание..."
+            />
+          </div>
+        )}
+
         <div className="form-group">
           <label className="form-label">Сумма подарка (₽)</label>
           <input type="number" required min="108" value={amount} onChange={(e) => setAmount(Number(e.target.value))} className="form-input" />
         </div>
 
+        <div style={{ padding: '15px', background: '#eff6ff', borderRadius: '10px', marginBottom: '15px', fontSize: '14px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '5px' }}>
+            <span>Подарок:</span>
+            <span>{amount} ₽</span>
+          </div>
+          {templatePrice > 0 && (
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '5px' }}>
+              <span>Дизайн конверта:</span>
+              <span>{templatePrice} ₽</span>
+            </div>
+          )}
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 'bold', borderTop: '1px solid #bfdbfe', paddingTop: '5px', marginTop: '5px' }}>
+            <span>Итого к оплате:</span>
+            <span>{totalAmount} ₽</span>
+          </div>
+        </div>
+
         <button type="submit" disabled={loading} className="form-button">
-          {loading ? 'Создаём...' : 'Создать конверт'}
+          {loading ? 'Переход к оплате...' : `Оплатить и создать (${totalAmount} ₽)`}
         </button>
       </form>
     </div>

@@ -12,7 +12,7 @@ export function getDb() {
   if (!db) {
     db = new Database(dbPath);
     
-    // Создаём таблицы, если их нет (с полем custom_text)
+    // Создаём таблицы
     db.exec(`
       CREATE TABLE IF NOT EXISTS cards (
         id TEXT PRIMARY KEY,
@@ -22,6 +22,7 @@ export function getDb() {
         ureel_id TEXT,
         template TEXT DEFAULT 'white',
         custom_text TEXT,
+        template_price INTEGER DEFAULT 0,
         status TEXT DEFAULT 'created',
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP
       );
@@ -30,18 +31,25 @@ export function getDb() {
         id TEXT PRIMARY KEY,
         title_ru TEXT,
         text_ru TEXT,
-        text_buryat TEXT
+        text_buryat TEXT,
+        occasion TEXT DEFAULT 'sagaalgan'
       );
     `);
 
     // Если үреэл нет — добавляем
     const count = db.prepare('SELECT COUNT(*) as c FROM ureel').get() as { c: number };
     if (count.c === 0) {
-      const insert = db.prepare('INSERT INTO ureel (id, title_ru, text_ru, text_buryat) VALUES (?, ?, ?, ?)');
-      insert.run('1', 'С Белым месяцем!', 'С Белым месяцем, светлым и чистым! Мира вам и благополучия!', 'Сагаан hараар, сарюун сэбэрээр! Амар мэндэ, амгалан байгты!');
-      insert.run('2', 'Долгих лет и счастья', 'Желаю вам долгих лет и счастья, чтобы год за годом жизнь ваша была благополучной, путь — легким, а дела — успешными.', 'Наhан дээрээ наhа нэмэжэ байхадаа...');
-      insert.run('3', 'Красивые слова благопожеланий', 'Пусть всё начатое завершится, силы приумножатся, дети растут, а родители будут живы-здоровы.', 'Шэнэ жэлээ угтан байжа...');
-      insert.run('4', 'Слава и благополучие', 'Почитая седины родителей, встречая утреннее солнце, пусть будем счастливы в веках!', 'Алдар сэнхир хадагаа барижа...');
+      const insert = db.prepare('INSERT INTO ureel (id, title_ru, text_ru, text_buryat, occasion) VALUES (?, ?, ?, ?, ?)');
+      
+      // Сагаалган
+      insert.run('1', 'С Белым месяцем!', 'С Белым месяцем, светлым и чистым! Мира вам и благополучия!', 'Сагаан hараар, сарюун сэбэрээр! Амар мэндэ, амгалан байгты!', 'sagaalgan');
+      insert.run('2', 'Долгих лет и счастья', 'Желаю вам долгих лет и счастья, чтобы год за годом жизнь ваша была благополучной, путь — легким, а дела — успешными.', 'Наhан дээрээ наhа нэмэжэ байхадаа...', 'sagaalgan');
+      
+      // День рождения
+      insert.run('3', 'С днём рождения!', 'С днём рождения! Желаю крепкого здоровья, счастья и исполнения всех желаний!', 'Түрэhэн үдэрөөр! Элүүр энхэ, жаргалтай байгты!', 'birthday');
+      
+      // Юбилей
+      insert.run('4', 'С юбилеем!', 'С юбилеем! Желаю долгих лет жизни, благополучия и радости каждый день!', 'Ойн баяраар! Ута наhатай, удаан жаргалтай байгты!', 'anniversary');
     }
   }
   return db;
